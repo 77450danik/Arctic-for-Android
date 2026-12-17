@@ -1,0 +1,13 @@
+MODULE    = winsrv.dll
+UNIXLIB   = winsrv.so
+IMPORTS   = uuid ole32 rpcrt4 user32 gdi32 shcore advapi32 win32u
+
+VER_FILEDESCRIPTION_STR = "Arctic window server"
+
+SOURCES = \
+	android_input.c \
+	capture.c \
+	desktop.c \
+	hung.c \
+	rit.c \
+	winsrv.rc

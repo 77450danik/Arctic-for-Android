@@ -1,0 +1,441 @@
+diff --git a/server/src/main/java/com/genymobile/scrcpy/ArcticPhone.java b/server/src/main/java/com/genymobile/scrcpy/ArcticPhone.java
+new file mode 100644
+index 0000000..ca4a14f
+--- /dev/null
++++ b/server/src/main/java/com/genymobile/scrcpy/ArcticPhone.java
+@@ -0,0 +1,173 @@
++package com.genymobile.scrcpy;
++
++import com.genymobile.scrcpy.util.Command;
++import com.genymobile.scrcpy.util.Ln;
++import com.genymobile.scrcpy.wrappers.ServiceManager;
++
++import android.annotation.SuppressLint;
++import android.annotation.TargetApi;
++import android.content.AttributionSource;
++import android.content.IContentProvider;
++import android.os.Binder;
++import android.os.Build;
++import android.os.Bundle;
++import android.os.IBinder;
++import android.os.IInterface;
++import android.os.ParcelFileDescriptor;
++
++import java.io.ByteArrayOutputStream;
++import java.io.DataOutputStream;
++import java.io.FileInputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/**
++ * Tells Arctic Windows what Android shows to adb but not to applications: the load of the processor, the storage, the graphics chip and
++ * the network, and the name of the Wi-Fi network. Only when it is asked, by one letter in a pipe of the application (app/src/phone.c).
++ */
++@SuppressLint("PrivateApi")
++final class ArcticPhone extends Thread {
++    private static final String AUTHORITY = "com.arctic.windows.output";
++    private static final Pattern SSID = Pattern.compile("^WifiInfo: SSID: \"(.*?)\", BSSID:", Pattern.MULTILINE);
++    private static final Pattern RSSI = Pattern.compile("RSSI: (-?\\d+)");
++    private static final Pattern SPEED = Pattern.compile("Link speed: (\\d+)Mbps");
++    private static final Pattern SECURITY = Pattern.compile("Security type: (\\d+)");
++
++    private final IBinder token = new Binder();
++
++    ArcticPhone() {
++        super("arctic-phone");
++        setDaemon(true);
++    }
++
++    @Override
++    @TargetApi(AndroidVersions.API_31_ANDROID_12)
++    public void run() {
++        if (Build.VERSION.SDK_INT < AndroidVersions.API_31_ANDROID_12) {
++            return;
++        }
++        try {
++            IContentProvider provider = ServiceManager.getActivityManager().getContentProviderExternal(AUTHORITY, token);
++            while (provider != null && ((IInterface) provider).asBinder().pingBinder()) {
++                Bundle result = (Bundle) provider.getClass()
++                        .getMethod("call", AttributionSource.class, String.class, String.class, String.class, Bundle.class)
++                        .invoke(provider, FakeContext.get().getAttributionSource(), AUTHORITY, "phone", null, null);
++                ParcelFileDescriptor questions = result.getParcelable("questions");
++                ParcelFileDescriptor answers = result.getParcelable("answers");
++                if (questions == null || answers == null) {
++                    return; // an application of another version
++                }
++                serve(questions, answers);
++                Thread.sleep(1000); // it hung up: again, if it is still there
++            }
++        } catch (Exception e) {
++            Ln.w("Arctic Windows does not hear of the phone", e);
++        }
++    }
++
++    private static void serve(ParcelFileDescriptor questions, ParcelFileDescriptor answers) {
++        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(questions);
++                DataOutputStream out = new DataOutputStream(new ParcelFileDescriptor.AutoCloseOutputStream(answers))) {
++            int letter;
++            while ((letter = in.read()) != -1) {
++                byte[] text;
++                try {
++                    text = answer((char) letter);
++                } catch (Exception e) {
++                    Ln.w("No answer to " + (char) letter, e);
++                    text = new byte[0];
++                }
++                byte[] all = new byte[text.length + 4];
++                for (int i = 0; i < 4; i++) {
++                    all[i] = (byte) (text.length >> (8 * i));
++                }
++                System.arraycopy(text, 0, all, 4, text.length);
++                out.write(all);
++            }
++        } catch (IOException e) {
++            Ln.d("Arctic Windows hung up");
++        }
++    }
++
++    private static byte[] answer(char letter) throws Exception {
++        switch (letter) {
++            case 's':
++                return read(new FileInputStream("/proc/stat"));
++            case 'd':
++                return read(new FileInputStream("/proc/diskstats"));
++            case 'n':
++                return read(new FileInputStream("/proc/net/dev"));
++            case 'g':
++                return graphics().getBytes(StandardCharsets.UTF_8);
++            case 'w':
++                return wifi().getBytes(StandardCharsets.UTF_8);
++            default:
++                return new byte[0];
++        }
++    }
++
++    private static byte[] read(InputStream from) throws IOException {
++        try (InputStream in = from) {
++            ByteArrayOutputStream out = new ByteArrayOutputStream();
++            byte[] buffer = new byte[16384];
++            for (int size; (size = in.read(buffer)) > 0; ) {
++                out.write(buffer, 0, size);
++            }
++            return out.toByteArray();
++        }
++    }
++
++    private static String dump(String service, String option) throws Exception {
++        IBinder binder = (IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, service);
++        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
++        try {
++            binder.dumpAsync(pipe[1].getFileDescriptor(), new String[] {option});
++        } finally {
++            pipe[1].close();
++        }
++        return new String(read(new ParcelFileDescriptor.AutoCloseInputStream(pipe[0])), StandardCharsets.UTF_8);
++    }
++
++    /** The time the chip has worked so far, for each application and added up here, and the memory it uses. */
++    private static String graphics() throws Exception {
++        long busy = 0;
++        boolean known = false;
++        for (String line : dump("gpu", "--gpuwork").split("\n")) {
++            String[] field = line.trim().split("\\s+");
++            if (field.length >= 4 && field[0].matches("\\d+") && field[2].matches("\\d+")) {
++                busy += Long.parseLong(field[2]);
++                known = true;
++            }
++        }
++        StringBuilder text = new StringBuilder();
++        if (known) {
++            text.append("busy ").append(busy).append("\ntime ").append(System.nanoTime()).append('\n');
++        }
++        Matcher memory = Pattern.compile("^Global total: (\\d+)", Pattern.MULTILINE).matcher(dump("gpu", "--gpumem"));
++        if (memory.find()) {
++            text.append("memory ").append(memory.group(1)).append('\n');
++        }
++        String driver = Command.execReadLine("getprop", "ro.hardware.vulkan");
++        if (driver != null && !driver.isEmpty()) {
++            text.append("driver ").append(driver.trim()).append('\n');
++        }
++        return text.toString();
++    }
++
++    private static String wifi() throws Exception {
++        String status = Command.execReadOutput("cmd", "wifi", "status");
++        StringBuilder text = new StringBuilder("enabled ").append(status.contains("Wifi is enabled") ? 1 : 0).append('\n');
++        String[] names = {"ssid", "rssi", "speed", "security"};
++        Pattern[] patterns = {SSID, RSSI, SPEED, SECURITY};
++        for (int i = 0; i < names.length; i++) {
++            Matcher matcher = patterns[i].matcher(status);
++            if (matcher.find()) {
++                text.append(names[i]).append(' ').append(matcher.group(1)).append('\n');
++            }
++        }
++        return text.toString();
++    }
++}
+diff --git a/server/src/main/java/com/genymobile/scrcpy/Server.java b/server/src/main/java/com/genymobile/scrcpy/Server.java
+index d7d1a76..638c378 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/Server.java
++++ b/server/src/main/java/com/genymobile/scrcpy/Server.java
+@@ -1,5 +1,6 @@
+ package com.genymobile.scrcpy;
+ 
++import com.genymobile.scrcpy.audio.ArcticSound;
+ import com.genymobile.scrcpy.audio.AudioCapture;
+ import com.genymobile.scrcpy.audio.AudioCodec;
+ import com.genymobile.scrcpy.audio.AudioDirectCapture;
+@@ -100,6 +101,8 @@ public final class Server {
+ 
+         Workarounds.apply();
+ 
++        new ArcticPhone().start();
++
+         List<AsyncProcessor> asyncProcessors = new ArrayList<>();
+ 
+         DesktopConnection connection = DesktopConnection.open(scid, tunnelForward, video, audio, control, sendDummyByte);
+@@ -120,7 +123,9 @@ public final class Server {
+                 AudioCodec audioCodec = options.getAudioCodec();
+                 AudioSource audioSource = options.getAudioSource();
+                 AudioCapture audioCapture;
+-                if (audioSource.isDirect()) {
++                if (audioSource == AudioSource.OUTPUT) {
++                    audioCapture = new ArcticSound();  // the sound of Arctic Windows alone
++                } else if (audioSource.isDirect()) {
+                     audioCapture = new AudioDirectCapture(audioSource);
+                 } else {
+                     audioCapture = new AudioPlaybackCapture(options.getAudioDup());
+diff --git a/server/src/main/java/com/genymobile/scrcpy/audio/ArcticSound.java b/server/src/main/java/com/genymobile/scrcpy/audio/ArcticSound.java
+new file mode 100644
+index 0000000..ea6f81f
+--- /dev/null
++++ b/server/src/main/java/com/genymobile/scrcpy/audio/ArcticSound.java
+@@ -0,0 +1,78 @@
++package com.genymobile.scrcpy.audio;
++
++import com.genymobile.scrcpy.AndroidVersions;
++import com.genymobile.scrcpy.FakeContext;
++import com.genymobile.scrcpy.util.Ln;
++import com.genymobile.scrcpy.wrappers.ServiceManager;
++
++import android.annotation.SuppressLint;
++import android.annotation.TargetApi;
++import android.content.AttributionSource;
++import android.content.IContentProvider;
++import android.media.MediaCodec;
++import android.os.Binder;
++import android.os.Bundle;
++import android.os.IBinder;
++import android.os.ParcelFileDescriptor;
++
++import java.io.FileInputStream;
++import java.io.IOException;
++import java.nio.ByteBuffer;
++
++/** The sound of Arctic Windows as its application mixes it: not what the phone itself plays, which goes on there. */
++@SuppressLint("PrivateApi")
++public final class ArcticSound implements AudioCapture {
++    private static final String AUTHORITY = "com.arctic.windows.output";
++    private static final int READ_SIZE = AudioConfig.SAMPLE_RATE / 100 * AudioConfig.CHANNELS * AudioConfig.BYTES_PER_SAMPLE;
++
++    private final IBinder token = new Binder();
++    private FileInputStream input;
++    private long lastPts;
++
++    @Override
++    public void checkCompatibility() {
++        // no AudioRecord here
++    }
++
++    @Override
++    @TargetApi(AndroidVersions.API_31_ANDROID_12)
++    public void start() throws AudioCaptureException {
++        try {
++            IContentProvider provider = ServiceManager.getActivityManager().getContentProviderExternal(AUTHORITY, token);
++            Bundle result = (Bundle) provider.getClass()
++                    .getMethod("call", AttributionSource.class, String.class, String.class, String.class, Bundle.class)
++                    .invoke(provider, FakeContext.get().getAttributionSource(), AUTHORITY, "sound", null, null);
++            ParcelFileDescriptor pipe = result.getParcelable("pipe");
++            input = new ParcelFileDescriptor.AutoCloseInputStream(pipe);
++        } catch (Exception e) {
++            Ln.w("No sound of Arctic Windows", e);
++            throw new AudioCaptureException();
++        }
++    }
++
++    @Override
++    public void stop() {
++        try {
++            if (input != null) {
++                input.close();
++            }
++        } catch (IOException e) {
++            // nothing left to read
++        }
++    }
++
++    @Override
++    public int read(ByteBuffer buffer, MediaCodec.BufferInfo info) {
++        try {
++            buffer.clear();
++            buffer.limit(READ_SIZE);
++            int size = input.getChannel().read(buffer);
++            buffer.position(0);
++            lastPts = Math.max(lastPts + 1, System.nanoTime() / 1000);
++            info.set(0, size, lastPts, 0);
++            return size;
++        } catch (IOException e) {
++            return -1;
++        }
++    }
++}
+diff --git a/server/src/main/java/com/genymobile/scrcpy/video/ArcticOutput.java b/server/src/main/java/com/genymobile/scrcpy/video/ArcticOutput.java
+new file mode 100644
+index 0000000..915f28a
+--- /dev/null
++++ b/server/src/main/java/com/genymobile/scrcpy/video/ArcticOutput.java
+@@ -0,0 +1,111 @@
++package com.genymobile.scrcpy.video;
++
++import com.genymobile.scrcpy.AndroidVersions;
++import com.genymobile.scrcpy.FakeContext;
++import com.genymobile.scrcpy.model.Size;
++import com.genymobile.scrcpy.util.Command;
++import com.genymobile.scrcpy.util.Ln;
++import com.genymobile.scrcpy.wrappers.ServiceManager;
++
++import android.annotation.SuppressLint;
++import android.annotation.TargetApi;
++import android.content.AttributionSource;
++import android.content.IContentProvider;
++import android.graphics.PixelFormat;
++import android.media.Image;
++import android.media.ImageReader;
++import android.os.Binder;
++import android.os.Build;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.IBinder;
++import android.os.IInterface;
++import android.view.Surface;
++
++/**
++ * Arctic Windows draws its desktop into the encoder itself, at the refresh rate of the computer's screen (the property
++ * debug.arctic.refresh, in mHz). A virtual display is composed at the beat of the phone's own screen, whatever the computer has.
++ * The display stays, for the window of the application and its input; what is composed on it goes nowhere.
++ */
++@SuppressLint("PrivateApi")
++final class ArcticOutput {
++    private static final String AUTHORITY = "com.arctic.windows.output";
++
++    private final IBinder token = new Binder();
++    private IContentProvider provider;
++    private HandlerThread thread;
++    private ImageReader sink;
++    private boolean watched;
++
++    private Bundle call(String method, Bundle extras) throws ReflectiveOperationException {
++        return (Bundle) provider.getClass().getMethod("call", AttributionSource.class, String.class, String.class, String.class, Bundle.class)
++                .invoke(provider, FakeContext.get().getAttributionSource(), AUTHORITY, method, null, extras);
++    }
++
++    /** The surface the display is to be composed into: a sink if the application took the encoder's, else the encoder's. */
++    @TargetApi(AndroidVersions.API_31_ANDROID_12)
++    Surface offer(Surface encoder, Size size) {
++        if (Build.VERSION.SDK_INT < AndroidVersions.API_31_ANDROID_12) {
++            return encoder;
++        }
++        try {
++            String value = Command.execReadLine("getprop", "debug.arctic.refresh");
++            int refresh = value == null || value.isEmpty() ? 0 : Integer.parseInt(value.trim());
++            if (refresh <= 0) {
++                return encoder;
++            }
++            if (provider == null) {
++                provider = ServiceManager.getActivityManager().getContentProviderExternal(AUTHORITY, token);
++            }
++            if (provider == null) {
++                return encoder;
++            }
++            if (!watched) {
++                // "Shut down" in Start ends the application: the window on the computer goes with it
++                ((IInterface) provider).asBinder().linkToDeath(() -> {
++                    Ln.i("Arctic Windows ended");
++                    System.exit(0);
++                }, 0);
++                watched = true;
++            }
++            Bundle extras = new Bundle();
++            extras.putParcelable("surface", encoder);
++            extras.putInt("refresh", refresh);
++            Bundle result = call("give", extras);
++            if (result == null || !result.getBoolean("taken")) {
++                return encoder;
++            }
++            if (sink != null) {
++                sink.close();
++            }
++            if (thread == null) {
++                thread = new HandlerThread("sink");
++                thread.start();
++            }
++            sink = ImageReader.newInstance(size.getWidth(), size.getHeight(), PixelFormat.RGBA_8888, 2);
++            sink.setOnImageAvailableListener((reader) -> {
++                Image image = reader.acquireLatestImage();
++                if (image != null) {
++                    image.close();
++                }
++            }, new Handler(thread.getLooper()));
++            Ln.i("Arctic Windows draws at " + refresh / 1000f + " Hz");
++            return sink.getSurface();
++        } catch (Exception e) {
++            Ln.w("Arctic Windows does not take the encoder", e);
++            return encoder;
++        }
++    }
++
++    /** Before the encoder goes. */
++    void revoke() {
++        if (provider != null && sink != null) {
++            try {
++                call("take", null);
++            } catch (Exception e) {
++                Ln.w("Arctic Windows is gone", e);
++            }
++        }
++    }
++}
+diff --git a/server/src/main/java/com/genymobile/scrcpy/video/NewDisplayCapture.java b/server/src/main/java/com/genymobile/scrcpy/video/NewDisplayCapture.java
+index 5ed4c73..248791c 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/video/NewDisplayCapture.java
++++ b/server/src/main/java/com/genymobile/scrcpy/video/NewDisplayCapture.java
+@@ -64,6 +64,8 @@ public class NewDisplayCapture extends SurfaceCapture {
+ 
+     private VideoConstraints videoConstraints;
+ 
++    private final ArcticOutput arctic = new ArcticOutput();
++
+     private VirtualDisplay virtualDisplay;
+     private Size videoSize;
+     private Size displaySize; // the logical size of the display (including rotation)
+@@ -270,6 +272,8 @@ public class NewDisplayCapture extends SurfaceCapture {
+             OpenGLFilter glFilter = new AffineOpenGLFilter(displayTransform);
+             glRunner = new OpenGLRunner(glFilter);
+             surface = glRunner.start(physicalSize, videoSize, surface);
++        } else {
++            surface = arctic.offer(surface, physicalSize);
+         }
+ 
+         if (virtualDisplay == null) {
+@@ -286,6 +290,7 @@ public class NewDisplayCapture extends SurfaceCapture {
+ 
+     @Override
+     public void stop() {
++        arctic.revoke();
+         if (glRunner != null) {
+             glRunner.stopAndRelease();
+             glRunner = null;

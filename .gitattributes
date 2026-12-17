@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+launcher/README.txt text eol=crlf
+*.jar binary
+*.ico binary
+*.lnk binary

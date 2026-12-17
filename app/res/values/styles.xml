@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="a11y_desc">Робочий стіл Android, панель і вікна на дисплеї scrcpy.</string>
+
+  <style name="Windows" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+    <item name="android:windowBackground">@android:color/black</item>
+  </style>
+
+  <style name="Arctic" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <item name="android:colorAccent">#8AB4F8</item>
+    <item name="android:windowBackground">#121418</item>
+    <item name="android:statusBarColor">#121418</item>
+    <item name="android:navigationBarColor">#121418</item>
+  </style>
+
+  <style name="Arctic.Desktop">
+    <item name="android:windowBackground">#0F2027</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:windowDisablePreview">true</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+  </style>
+
+  <style name="Arctic.Invisible">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:backgroundDimEnabled">false</item>
+  </style>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One application, two desktops. com.arctic.windows: the Windows session and its window, in the main process. com.arctic.desktop:
+     the Android desktop and the settings of both, in the process ":ui", which the session neither puts to sleep nor ends
+     (SessionService). The package keeps its name: the registry of Windows and what is installed there live in its files. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.arctic.windows" android:versionCode="3" android:versionName="0.1.0-beta.1">
+  <!-- 28: Windows programs are mapped and run from the application's own files -->
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="28"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+  <!-- the Android desktop -->
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.REORDER_TASKS"/>
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+  <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+
+  <application android:name="com.arctic.desktop.App" android:label="Arctic" android:icon="@mipmap/ic_launcher" android:debuggable="true" android:hasCode="true"
+      android:extractNativeLibs="true" android:requestLegacyExternalStorage="true" android:supportsRtl="true" android:theme="@style/Arctic">
+
+    <activity android:name=".WindowsActivity" android:label="Windows" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+        android:theme="@style/Windows"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"/>
+    <service android:name=".SessionService" android:exported="false"/>
+    <!-- scrcpy's server (adb) gives the surface of its encoder: ../scrcpy -->
+    <provider android:name=".OutputProvider" android:authorities="com.arctic.windows.output" android:exported="true"/>
+
+    <activity android:name="com.arctic.desktop.LaunchActivity" android:process=":ui" android:exported="true" android:resizeableActivity="true"
+        android:taskAffinity="com.arctic.main" android:theme="@android:style/Theme.NoDisplay"/>
+    <!-- the icon, by the name it had when it opened Windows itself: home screens keep it where it is -->
+    <activity-alias android:name=".DesktopActivity" android:targetActivity="com.arctic.desktop.LaunchActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity-alias>
+    <activity android:name="com.arctic.desktop.MainActivity" android:process=":ui" android:exported="false" android:resizeableActivity="true"
+        android:taskAffinity="com.arctic.main"/>
+
+    <activity android:name="com.arctic.desktop.DesktopActivity" android:process=":ui" android:exported="false" android:resizeableActivity="true"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode|fontScale"
+        android:excludeFromRecents="true" android:stateNotNeeded="true" android:taskAffinity="com.arctic.desktop.desk" android:theme="@style/Arctic.Desktop"/>
+    <activity android:name="com.arctic.desktop.WallpaperActivity" android:process=":ui" android:exported="false" android:resizeableActivity="true"
+        android:excludeFromRecents="true" android:taskAffinity="com.arctic.desktop.wallpaper" android:theme="@style/Arctic.Invisible"/>
+    <service android:name="com.arctic.desktop.DesktopService" android:process=":ui" android:exported="true" android:label="Arctic"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService"/>
+      </intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service"/>
+    </service>
+  </application>
+</manifest>

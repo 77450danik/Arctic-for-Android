@@ -1,0 +1,21 @@
+REGEDIT4
+
+[HKEY_LOCAL_MACHINE\Software\Classes\ms-settings]
+@="URL:ms-settings"
+"URL Protocol"=""
+
+[HKEY_LOCAL_MACHINE\Software\Classes\ms-settings\shell\open\command]
+@="C:\\Windows\\system32\\control.exe \"%1\""
+
+[HKEY_LOCAL_MACHINE\Software\Arctic\Runtime\Drives]
+"d:"="hd"
+
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Explorer\DriveIcons\D\DefaultIcon]
+@="C:\\Windows\\system32\\shell32.dll,-310"
+
+; The icons of the notification area: the network, the volume, the battery. On a PC stobject.dll starts them; here Explorer does,
+; without it and its watch over drives one could unplug
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\ShellServiceObjectDelayLoad]
+"Network"="{7007ACCF-3202-11D1-AAD2-00805FC1270E}"
+"Volume"="{A6B0E3C1-5F2D-4B8A-9C7E-31D4F0A2B6E8}"
+"Battery"="{7B9C3E2A-41D8-4F6B-9A2E-6C1D5B8F0A34}"

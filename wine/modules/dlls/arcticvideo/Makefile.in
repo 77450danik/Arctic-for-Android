@@ -1,0 +1,10 @@
+MODULE    = arcticvideo.dll
+UNIXLIB   = arcticvideo.so
+IMPORTS   = ntdll kernel32
+UNIX_LIBS = -ldl
+
+VER_FILEDESCRIPTION_STR = "Arctic video decoding"
+
+SOURCES = \
+	hooks.c \
+	mediacodec.c

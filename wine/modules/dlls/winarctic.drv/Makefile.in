@@ -1,0 +1,11 @@
+MODULE    = winarctic.drv
+UNIXLIB   = winarctic.so
+UNIX_LIBS = -lwin32u $(PTHREAD_LIBS)
+IMPORTS   = user32 win32u
+
+VER_FILEDESCRIPTION_STR = "Arctic display driver"
+
+SOURCES = \
+	dllmain.c \
+	driver.c \
+	vulkan.c

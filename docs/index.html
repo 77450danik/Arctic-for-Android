@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arctic for Android: Windows на телефоні</title>
+<meta name="description" content="Другий режим робочого стола для телефона з Android. Програми Windows для ARM64 виконуються прямо на процесорі телефона, без емуляції.">
+<meta property="og:title" content="Arctic for Android">
+<meta property="og:description" content="Робочий стіл Windows і Android з одного телефона. Програми ARM64 без емуляції.">
+<meta property="og:image" content="https://77450danik.github.io/Arctic-for-Android/img/social.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3f7fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16191f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --soft: #f3f7fc; --card: #ffffff; --text: #1a1a1a; --sub: #5c5c5c; --line: rgba(0, 0, 0, .09);
+  --accent: #0067c0; --accent-hover: #1975c5; --on-accent: #ffffff; --nav: rgba(255, 255, 255, .78);
+  --bloom: radial-gradient(60% 70% at 18% 0%, #cfe6ff 0%, transparent 70%), radial-gradient(55% 65% at 85% 10%, #d9dcff 0%, transparent 70%), radial-gradient(70% 60% at 50% 100%, #d2f1f5 0%, transparent 70%);
+  --shadow: 0 2px 4px rgba(0, 0, 0, .06), 0 24px 60px rgba(0, 40, 100, .20);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101216; --soft: #16191f; --card: #1d2128; --text: #ffffff; --sub: #b6bcc6; --line: rgba(255, 255, 255, .09);
+    --accent: #60cdff; --accent-hover: #7ad6ff; --on-accent: #00263b; --nav: rgba(16, 18, 22, .78);
+    --bloom: radial-gradient(60% 70% at 18% 0%, #12365c 0%, transparent 70%), radial-gradient(55% 65% at 85% 10%, #2a2a5e 0%, transparent 70%), radial-gradient(70% 60% at 50% 100%, #0f3b45 0%, transparent 70%);
+    --shadow: 0 2px 4px rgba(0, 0, 0, .3), 0 24px 60px rgba(0, 0, 0, .55);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, sans-serif; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(38px, 6.2vw, 68px); line-height: 1.07; }
+h2 { font-size: clamp(28px, 3.8vw, 42px); line-height: 1.15; }
+h3 { font-size: 20px; line-height: 1.3; letter-spacing: 0; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--accent); }
+img { display: block; max-width: 100%; height: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+.sub { color: var(--sub); }
+
+nav { position: sticky; top: 0; z-index: 5; background: var(--nav); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
+nav a { color: var(--text); text-decoration: none; font-size: 14px; }
+nav a:not(.button):hover { color: var(--accent); }
+.brand { display: flex; align-items: center; margin-right: auto; padding: 6px 0; }
+.brand svg { width: 26px; height: 26px; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; transition: background .15s; }
+.button:hover { background: var(--accent-hover); }
+.button.plain { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.button.plain:hover { background: var(--soft); }
+nav .button { min-height: 34px; padding: 0 16px; color: var(--on-accent); }
+
+.hero { background: var(--bloom), var(--soft); text-align: center; padding: clamp(56px, 9vw, 104px) 0 0; overflow: hidden; }
+.hero p { max-width: 660px; margin: 22px auto 0; font-size: clamp(17px, 2vw, 20px); color: var(--sub); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 32px 0 14px; }
+.hero .meta { font-size: 14px; margin-top: 0; }
+.shot { border-radius: 10px; box-shadow: var(--shadow); width: 100%; }
+.hero .shot { margin-top: clamp(40px, 6vw, 64px); border-radius: 12px 12px 0 0; }
+
+section { padding: clamp(64px, 9vw, 112px) 0; }
+section.soft { background: var(--soft); }
+.lead { max-width: 700px; }
+.lead p { margin-top: 16px; font-size: 18px; color: var(--sub); }
+.pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.pair p { margin-top: 16px; font-size: 18px; color: var(--sub); }
+.pair.flip > :first-child { order: 2; }
+.pair.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 26px; }
+.card svg { width: 28px; height: 28px; color: var(--accent); margin-bottom: 18px; display: block; }
+.card p { margin-top: 8px; color: var(--sub); }
+
+.setup { margin-top: 40px; display: grid; gap: 6px; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+summary { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 12px 22px; cursor: pointer; list-style: none; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; flex: none; border: solid var(--sub); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); transition: transform .18s; }
+details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+summary:hover { background: var(--soft); border-radius: 6px; }
+.soft summary:hover { background: transparent; color: var(--accent); }
+.answer { padding: 4px 22px 24px; color: var(--sub); max-width: 800px; }
+.answer ul { margin: 0; padding-left: 20px; }
+.answer li + li, .answer p + p { margin-top: 10px; }
+.answer b, td b { color: var(--text); font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 32px; }
+th, td { text-align: left; vertical-align: top; padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); }
+th { width: 240px; font-weight: 600; }
+td { color: var(--sub); }
+
+footer { border-top: 1px solid var(--line); background: var(--soft); padding: 36px 0 44px; font-size: 13px; color: var(--sub); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 32px; justify-content: space-between; }
+footer p { max-width: 640px; }
+footer div div { display: flex; gap: 22px; }
+footer a { color: var(--sub); }
+
+@media (max-width: 860px) {
+  nav .hide { display: none; }
+  .pair, .pair.flip { grid-template-columns: minmax(0, 1fr); }
+  .pair.flip > :first-child { order: 0; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card svg { margin-bottom: 14px; }
+  th, td { display: block; width: auto; padding-right: 0; }
+  th { border: 0; padding-bottom: 0; }
+  td { padding-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Arctic for Android">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path transform="translate(-30 -30)" d="M54,32L54,76M34.95,65L73.05,43M34.95,43L73.05,65M49.76,36.76L54,41L58.24,36.76M66.81,41.7L65.26,47.5L71.06,49.05M71.06,58.95L65.26,60.5L66.81,66.3M58.24,71.24L54,67L49.76,71.24M41.19,66.3L42.74,60.5L36.94,58.95M36.94,49.05L42.74,47.5L41.19,41.7"/></svg>
+    </a>
+    <a class="hide" href="#features">Можливості</a>
+    <a class="hide" href="#install">Встановлення</a>
+    <a class="hide" href="#beta">Про бету</a>
+    <a class="hide" href="https://github.com/77450danik/Arctic-for-Android">GitHub</a>
+    <a class="button" href="#install">Встановити</a>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hero">
+    <div class="wrap">
+      <h1>Windows на вашому телефоні</h1>
+      <p>Arctic додає Android другий режим робочого стола. Програми Windows для ARM64 виконуються прямо на процесорі телефона, без емуляції.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/77450danik/Arctic-for-Android/releases/download/v0.1.0-beta.1/Arctic-for-Android-0.1.0-beta.1.zip">Завантажити бету</a>
+        <a class="button plain" href="#install">Як встановити</a>
+      </div>
+      <p class="meta">0.1.0 beta 1, 425 МБ. Android 11 або новіший, root не потрібен.</p>
+      <img class="shot" src="img/desktop.webp" width="1920" height="1080" alt="Робочий стіл Windows з панеллю завдань, що працює на Pixel 6" fetchpriority="high">
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="wrap pair">
+      <div>
+        <h2>Програми ARM64 працюють нативно</h2>
+        <p>Їхній код іде просто на ядра телефона. Немає ні віртуальної машини, ні емулятора процесора, а робочий стіл малює графічний чип через Vulkan.</p>
+        <p>Програми x86 і x64 теж запускаються, уже через емулятор FEX.</p>
+      </div>
+      <img class="shot" src="img/start.webp" width="1600" height="900" loading="lazy" alt="Меню «Пуск» із закріпленими програмами">
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap pair flip">
+      <div>
+        <h2>На моніторі чи на екрані телефона</h2>
+        <p>Під'єднайте телефон до комп'ютера, і робочий стіл відкриється в роздільності, масштабі й частоті його монітора. Сам телефон лишається вільним.</p>
+        <p>Комп'ютера поруч немає? Відкрийте Windows на екрані самого телефона.</p>
+      </div>
+      <img class="shot" src="img/explorer.webp" width="1600" height="900" loading="lazy" alt="Провідник із папками користувача">
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap pair">
+      <div>
+        <h2>Android теж стає робочим столом</h2>
+        <p>Другий режим відкриває звичайні застосунки телефона у вікнах, з панеллю і меню. Обидва режими й налаштування зібрано в одному застосунку.</p>
+      </div>
+      <img class="shot" src="img/android.webp" width="1600" height="900" loading="lazy" alt="Режим Android: вікно налаштувань Arctic над панеллю застосунків">
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <div class="lead"><h2>Що вже є</h2></div>
+      <div class="grid">
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.200 6.400-3.800 9c-2.600-2.600-3.800-5.600-3.800-9S9.400 5.600 12 3z"/></svg>
+          <h3>Браузер одразу</h3><p>Chromium з uBlock Origin Lite ставиться разом із Windows.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>
+          <h3>Сон і продовження</h3><p>Закрийте вікно, і сеанс засне. Наступний запуск відкриє все, як було.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <h3>Файли телефона</h3><p>Пам'ять телефона видно у Windows як диск D:.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>
+          <h3>Звук на комп'ютері</h3><p>Звук Windows грає на комп'ютері, звук телефона лишається на телефоні.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.500-6 4.500 12 2.500-6H21"/></svg>
+          <h3>Справжні показники</h3><p>Диспетчер завдань показує навантаження телефона, трей: його мережу й батарею.</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 7L4 12l4.500 5M15.500 7l4.500 5-4.500 5"/></svg>
+          <h3>Відкритий код</h3><p>Застосунок, зміни Wine та ReactOS і скрипти лежать на GitHub.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="lead"><h2>Встановлення</h2><p>Перший раз потрібні комп'ютер з Windows 10 або 11 і кабель. Далі Windows на телефоні відкривається і без них.</p></div>
+      <div class="setup">
+        <details open>
+          <summary>Підготуйте телефон</summary>
+          <div class="answer">
+            <p>Відкрийте «Налаштування», «Про телефон» і сім разів торкніться «Номер збірки». З'являться «Параметри розробника».</p>
+            <p>У них увімкніть <b>Налагодження USB</b>.</p>
+            <p>На Xiaomi, Redmi та Poco увімкніть ще <b>Встановлення через USB</b> і <b>Налагодження USB (параметри безпеки)</b>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Завантажте й розпакуйте архів</summary>
+          <div class="answer">
+            <p><a href="https://github.com/77450danik/Arctic-for-Android/releases/download/v0.1.0-beta.1/Arctic-for-Android-0.1.0-beta.1.zip">Arctic-for-Android-0.1.0-beta.1.zip</a>, 425 МБ. Усередині застосунок, файли Windows, браузер і scrcpy.</p>
+            <p>Окремий Arctic.apk файлів Windows не містить: їх ставить батник.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Запустіть ARCTIC WINDOWS.bat</summary>
+          <div class="answer">
+            <p>Під'єднайте телефон кабелем, запустіть файл і дозвольте налагодження у вікні на телефоні. Застосунок і Windows встановляться самі.</p>
+            <p>Перший запуск створює диск C: і триває кілька хвилин. Вікно тим часом чорне.</p>
+            <p>Якщо Windows на комп'ютері попередить про невідомий файл, оберіть «Докладніше», «Виконати в будь-якому разі».</p>
+          </div>
+        </details>
+        <details>
+          <summary>Windows на екрані телефона</summary>
+          <div class="answer">
+            <p>Після встановлення відкрийте на телефоні застосунок <b>Arctic</b> і натисніть <b>Відкрити на телефоні</b>. Там же масштаб і горизонтальний режим.</p>
+            <p>Дотик працює як ліва кнопка миші. Екранної клавіатури у Windows поки немає.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Робочий стіл Android</summary>
+          <div class="answer">
+            <p>Запустіть <b>ARCTIC DESKTOP.bat</b>. Якщо застосунки відкриваються на весь екран, а не у вікнах, перезавантажте телефон один раз.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Клавіші</summary>
+          <div class="answer">
+            <ul>
+              <li><b>Win</b>: «Пуск» або меню застосунків</li>
+              <li><b>Alt+Shift</b>: мова клавіатури</li>
+              <li><b>Правий Ctrl+F</b>: повний екран або вікно</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary>Оновлення і видалення</summary>
+          <div class="answer">
+            <p>Щоб оновити, запустіть батник із нового архіву. Програми й файли лишаться.</p>
+            <p>Не видаляйте Arctic, якщо встановили програми Windows: разом із ним зникне реєстр. Диск C: лежить у папці windows на телефоні, її після видалення приберіть вручну.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft" id="beta">
+    <div class="wrap">
+      <div class="lead"><h2>Це перша бета</h2><p>Перевірено лише на Pixel 6 з Android 16. На інших телефонах можливі сюрпризи.</p></div>
+      <table>
+        <tr><th scope="row">Потрібно</th><td>Android 11 або новіший, 64-бітний ARM, близько 3 ГБ вільного місця</td></tr>
+        <tr><th scope="row">Запускали</th><td>Chromium, Chrome, 7-Zip, Git, VLC</td></tr>
+        <tr><th scope="row">Ігри</th><td>Direct3D ще немає, тому більшість не запуститься</td></tr>
+        <tr><th scope="row">Браузер</th><td>Працює без власної пісочниці: не відкривайте сайти, яким не довіряєте. Інколи завмирає або закривається одразу після старту, тоді запустіть його ще раз</td></tr>
+        <tr><th scope="row">Мова</th><td>Інтерфейс поки лише українською</td></tr>
+        <tr><th scope="row">Далі</th><td>Зміна розкладок клавіатури, інші мови, перевірка популярних програм і стабільний випуск</td></tr>
+      </table>
+      <div class="actions" style="justify-content:flex-start">
+        <a class="button" href="https://github.com/77450danik/Arctic-for-Android/releases">Усі випуски</a>
+        <a class="button plain" href="https://github.com/77450danik/Arctic-for-Android/issues">Повідомити про помилку</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Arctic працює на основі Wine та ReactOS і не містить коду Windows. Проєкт не пов'язаний із Microsoft чи Google. Windows є торговельною маркою Microsoft, Android і Chrome: Google.</p>
+    <div>
+      <a href="https://github.com/77450danik/Arctic-for-Android">Код</a>
+      <a href="https://github.com/77450danik/Arctic-for-Android/blob/main/THIRD_PARTY_NOTICES.md">Ліцензії</a>
+      <a href="https://77450danik.github.io/project-arctic/">Project Arctic</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

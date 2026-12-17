@@ -1,0 +1,12 @@
+MODULE    = dwmcore.dll
+UNIXLIB   = dwmcore.so
+IMPORTS   = advapi32 ntdll
+UNIX_LIBS = -lvulkan -lnativewindow -lm
+
+VER_FILEDESCRIPTION_STR = "Arctic desktop composition engine"
+
+SOURCES = \
+	android.c \
+	dwmcore.c \
+	scene.c \
+	vk.c

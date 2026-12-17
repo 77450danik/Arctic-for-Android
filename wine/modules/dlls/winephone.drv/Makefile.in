@@ -1,0 +1,5 @@
+UNIXLIB   = winephone.so
+UNIX_LIBS = $(PTHREAD_LIBS) -lm
+
+SOURCES = \
+	phone.c
